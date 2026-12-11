@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
-<robot name="cora_7" xmlns:xacro="http://www.ros.org/wiki/xacro">
+<robot name="my_robot" xmlns:xacro="http://www.ros.org/wiki/xacro">
 
-  <xacro:property name="robot_name" value="cora_7" />
+  <xacro:property name="robot_name" value="my_robot" />
 
   <link name="base_link">
     <inertial>
@@ -18,11 +18,9 @@
   <xacro:base_joint
     prefix="base"
     parent_connection="base_link"
-    input="joint_in"
-    lower="0.0"
-    upper="0.0">
+    input="joint_in">
     <origin xyz="0.000000 0.000000 0.000000"
-            rpy="0.000000 0.000000 0.000000"/>
+            rpy="3.141593 0.000000 -1.570796"/>
   </xacro:base_joint>
 
   <xacro:R120
@@ -30,9 +28,11 @@
     parent_connection="base_joint_out"
     input="joint_out"
     lower="-3.14159"
-    upper="3.14159">
+    upper="3.14159"
+    effort="120"
+    velocity="3.1416">
     <origin xyz="0.000000 0.000000 0.000000"
-            rpy="0.000000 0.000000 0.000000"/>
+            rpy="3.141593 0.000000 0.000000"/>
   </xacro:R120>
 
   <xacro:R120
@@ -40,7 +40,9 @@
     parent_connection="J1_joint_in"
     input="joint_out"
     lower="-3.14159"
-    upper="3.14159">
+    upper="3.14159"
+    effort="120"
+    velocity="3.1416">
     <origin xyz="0.000000 0.000000 0.000000"
             rpy="0.000000 0.000000 0.000000"/>
   </xacro:R120>
@@ -50,19 +52,11 @@
     parent_connection="J2_joint_in"
     input="joint_in"
     lower="-3.14159"
-    upper="3.14159">
-    <origin xyz="0.000000 0.000000 -0.160326"
-            rpy="3.141593 0.000000 0.000000"/>
-  </xacro:R120>
-
-  <xacro:R120
-    prefix="J4"
-    parent_connection="J3_joint_out"
-    input="joint_in"
-    lower="-3.14159"
-    upper="3.14159">
-    <origin xyz="0.000000 0.000000 0.000000"
-            rpy="0.000000 0.000000 0.000000"/>
+    upper="3.14159"
+    effort="120"
+    velocity="3.1416">
+    <origin xyz="0.000000 0.000000 -0.195817"
+            rpy="-3.141593 0.000000 0.000000"/>
   </xacro:R120>
 
   <xacro:R105
@@ -70,9 +64,11 @@
     parent_connection="J3_joint_out"
     input="joint_in"
     lower="-3.14159"
-    upper="3.14159">
-    <origin xyz="-0.000000 0.000000 0.136189"
-            rpy="0.000000 0.000000 3.141593"/>
+    upper="3.14159"
+    effort="90"
+    velocity="3.4907">
+    <origin xyz="-0.259414 0.000000 0.058096"
+            rpy="0.000000 -1.570796 0.000000"/>
   </xacro:R105>
 
   <xacro:R105
@@ -80,7 +76,9 @@
     parent_connection="J4_joint_out"
     input="joint_in"
     lower="-3.14159"
-    upper="3.14159">
+    upper="3.14159"
+    effort="90"
+    velocity="3.4907">
     <origin xyz="0.000000 0.000000 0.000000"
             rpy="0.000000 0.000000 0.000000"/>
   </xacro:R105>
@@ -90,11 +88,18 @@
     parent_connection="J5_joint_out"
     input="joint_in"
     lower="-3.14159"
-    upper="3.14159">
-    <origin xyz="0.000000 0.000000 -0.000000"
+    upper="3.14159"
+    effort="90"
+    velocity="3.4907">
+    <origin xyz="0.000000 0.000000 0.000000"
             rpy="0.000000 0.000000 3.141593"/>
   </xacro:R105>
 
-
-  <!-- ─── Links ─────────────────────────────────────────── -->
+  <!-- ─── End effector ──────────────────────────────────── -->
+  <link name="endeffector"/>
+  <joint name="J6_to_endeffector" type="fixed">
+    <parent link="J6_joint_out"/>
+    <child link="endeffector"/>
+  </joint>
+  
 </robot>

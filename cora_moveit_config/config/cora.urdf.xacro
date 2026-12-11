@@ -20,7 +20,7 @@
     <!-- ================= -->
     <!-- Base robot        -->
     <!-- ================= -->
-    <xacro:include filename="$(find cora_description)/urdf/cora.urdf"/>
+    <xacro:include filename="$(find cora_description)/urdf/cora.urdf.xacro"/>
 
     <!-- ================= -->
     <!-- ros2_control      -->

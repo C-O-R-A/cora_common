@@ -12,6 +12,7 @@ from launch.actions import DeclareLaunchArgument, ExecuteProcess, RegisterEventH
 from launch.substitutions import LaunchConfiguration, PythonExpression
 from moveit_configs_utils import MoveItConfigsBuilder
 from launch.substitutions import Command, PathJoinSubstitution
+from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 from launch.event_handlers import OnProcessExit
 
@@ -132,17 +133,24 @@ def generate_launch_description():
     # Robot Description #
     #####################
 
-    robot_description_content = Command(
-        [
-            "xacro ",
-            PathJoinSubstitution(
-                [FindPackageShare("cora_moveit_config"), "config", "cora.urdf.xacro"]
-            ),
-            " hardware_type:=",
-            hardware_type,
-            " gripper_package:=",
-            gripper_package,
-        ]
+    robot_description_content = ParameterValue(
+        Command(
+            [
+                "xacro ",
+                PathJoinSubstitution(
+                    [
+                        FindPackageShare("cora_moveit_config"),
+                        "config",
+                        "cora.urdf.xacro",
+                    ]
+                ),
+                " hardware_type:=",
+                hardware_type,
+                " gripper_package:=",
+                gripper_package,
+            ]
+        ),
+        value_type=str,
     )
 
     robot_description = {"robot_description": robot_description_content}
@@ -156,6 +164,10 @@ def generate_launch_description():
     # "cora.urdf.xacro" filename above. Both should come from a launch arg
     # defaulted off robot_layout.yaml (C-O-R-A/configurator#2).
     builder = MoveItConfigsBuilder(robot_name="cora", package_name="cora_moveit_config")
+    builder.robot_description_semantic(
+        file_path="config/cora.srdf",
+        mappings={"gripper_package": gripper_package},
+    )
     builder.trajectory_execution(file_path="config/moveit_controllers.yaml")
     builder.moveit_cpp(
         file_path=get_package_share_directory("cora_moveit")
@@ -296,11 +308,6 @@ def generate_launch_description():
         ],
     )
 
-    # TODO: #2 controller spawners are hand-unrolled and this one fires
-    # UNCONDITIONALLY — launching with gripper_package:=None (the documented
-    # default) tries to spawn a controller for a gripper that was never loaded.
-    # Replace both spawners with a loop over the `controllers` map in
-    # robot_layout.yaml, each conditioned on its controller being present.
     gripper_fingers_controller_spawner = Node(
         package="controller_manager",
         executable="spawner",
@@ -309,6 +316,9 @@ def generate_launch_description():
             "--param-file",
             ros2_controllers_path,
         ],
+        condition=IfCondition(
+            PythonExpression(["'", gripper_package, "' != 'None'"])
+        ),
     )
 
     # MoveGroupInterface

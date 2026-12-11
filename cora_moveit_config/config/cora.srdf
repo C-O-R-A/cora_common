@@ -1,20 +1,10 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- TODO: #3 GENERATED ARTIFACT — must be emitted by the configurator.
-     The generator currently produces INVALID SRDF: tip_link is set to a joint
-     name, group_state entries have no value attribute, and no disable_collisions
-     pairs are emitted at all (12 are needed here). See C-O-R-A/configurator#6. -->
-<!--This does not replace URDF, and is not an extension of URDF.
-    This is a format for representing semantic information about the robot structure.
-    A URDF file must exist for this robot as well, where the joints and the links that are referenced are defined
--->
-<robot name="cora">
-    <!--GROUPS: Representation of a set of joints and links. This can be useful for specifying DOF to plan for, defining arms, end effectors, etc-->
-    <!--LINKS: When a link is specified, the parent joint of that link (if it exists) is automatically included-->
-    <!--JOINTS: When a joint is specified, the child link of that joint (which will always exist) is automatically included-->
-    <!--CHAINS: When a chain is specified, all the links along the chain (including endpoints) are included in the group. Additionally, all the joints that are parents to included links are also included. This means that joints along the chain and the parent joint of the base link are included in the group-->
-    <!--SUBGROUPS: Groups can also be formed by referencing to already defined group names-->
+<?xml version="1.0"?>
+<robot name="cora" xmlns:xacro="http://www.ros.org/wiki/xacro">
+    <xacro:arg name="gripper_package" default="None"/>
+    <xacro:property name="gripper_package_name" value="$(arg gripper_package)"/>
+
     <group name="arm">
-        <chain base_link="baselink" tip_link="endeffector"/>
+        <chain base_link="base_link" tip_link="endeffector"/>
     </group>
 
     <group_state name="straight" group="arm">
@@ -25,7 +15,7 @@
         <joint name="J5" value="0"/>
         <joint name="J6" value="0"/>
     </group_state>
-    
+
     <group_state name="standby" group="arm">
         <joint name="J1" value="1.5707"/>
         <joint name="J2" value="-0.7113"/>
@@ -34,7 +24,7 @@
         <joint name="J5" value="1.5707"/>
         <joint name="J6" value="0"/>
     </group_state>
-    
+
     <group_state name="standby_2" group="arm">
         <joint name="J1" value="1.5707"/>
         <joint name="J2" value="-0.7113"/>
@@ -43,45 +33,45 @@
         <joint name="J5" value="1.5707"/>
         <joint name="J6" value="0"/>
     </group_state>
-    
-    <group name="gripper_fingers">
-        <joint name="Finger1"/>
-        <joint name="Finger2"/>
-    </group>
-    
-    <group_state name="open" group="gripper_fingers">
-        <joint name="Finger1" value="0.035"/>
-    </group_state>
 
-    <group_state name="closed" group="gripper_fingers">
-        <joint name="Finger1" value="0"/>
-    </group_state>
+    <xacro:if value="${gripper_package_name != 'None'}">
+        <group name="gripper_fingers">
+            <joint name="Finger1"/>
+            <joint name="Finger2"/>
+        </group>
 
-    <!--END EFFECTOR: Purpose: Represent information about an end effector.-->
-    <!-- <end_effector name="end_effector" parent_link="l5" group="arm"/> -->
-    <!--VIRTUAL JOINT: Purpose: this element defines a virtual joint between a robot link and an external frame of reference (considered fixed with respect to the robot)-->
+        <group_state name="open" group="gripper_fingers">
+            <joint name="Finger1" value="0.025"/>
+        </group_state>
+
+        <group_state name="closed" group="gripper_fingers">
+            <joint name="Finger1" value="0"/>
+        </group_state>
+        <disable_collisions link1="endeffector" link2="gripper_body" reason="Adjacent"/>
+    </xacro:if>
+
     <virtual_joint name="base_to_world" type="fixed" parent_frame="world" child_link="base_link"/>
-    <!--DISABLE COLLISIONS: By default it is assumed that any link of the robot could potentially come into collision with any other link in the robot. This tag disables collision checking between a specified pair of links. -->
-    <disable_collisions link1="baselink" link2="l1" reason="Adjacent"/>
-    <!-- <disable_collisions link1="endeffector" link2="gripper_body" reason="Adjacent"/>
-    <disable_collisions link1="endeffector" link2="gripper_fingers" reason="Never"/>
-    <disable_collisions link1="endeffector" link2="gripper_fingers_2" reason="Never"/> -->
-    <disable_collisions link1="endeffector" link2="l3" reason="Never"/>
-    <disable_collisions link1="endeffector" link2="l4" reason="Never"/>
-    <disable_collisions link1="endeffector" link2="l5" reason="Adjacent"/>
-    <!-- <disable_collisions link1="gripper_body" link2="gripper_fingers" reason="Adjacent"/>
-    <disable_collisions link1="gripper_body" link2="gripper_fingers_2" reason="Adjacent"/>
-    <disable_collisions link1="gripper_body" link2="l4" reason="Never"/>
-    <disable_collisions link1="gripper_body" link2="l5" reason="Never"/>
-    <disable_collisions link1="gripper_fingers" link2="gripper_fingers_2" reason="Never"/>
-    <disable_collisions link1="gripper_fingers" link2="l4" reason="Never"/>
-    <disable_collisions link1="gripper_fingers" link2="l5" reason="Never"/>
-    <disable_collisions link1="gripper_fingers_2" link2="l4" reason="Never"/>
-    <disable_collisions link1="gripper_fingers_2" link2="l5" reason="Never"/> -->
-    <disable_collisions link1="l1" link2="l2" reason="Adjacent"/>
-    <disable_collisions link1="l1" link2="l4" reason="Never"/>
-    <disable_collisions link1="l2" link2="l3" reason="Adjacent"/>
-    <disable_collisions link1="l3" link2="l4" reason="Adjacent"/>
-    <disable_collisions link1="l3" link2="l5" reason="Never"/>
-    <disable_collisions link1="l4" link2="l5" reason="Adjacent"/>
+
+    <disable_collisions link1="base_link" link2="base_joint_in" reason="Adjacent"/>
+    <disable_collisions link1="base_joint_in" link2="base_base_link" reason="Adjacent"/>
+    <disable_collisions link1="base_base_link" link2="base_joint_out" reason="Adjacent"/>
+    <disable_collisions link1="base_joint_out" link2="J1_joint_in" reason="Adjacent"/>
+    <disable_collisions link1="J1_joint_in" link2="J1_R120_link" reason="Adjacent"/>
+    <disable_collisions link1="J1_R120_link" link2="J1_joint_out" reason="Adjacent"/>
+    <disable_collisions link1="J1_joint_out" link2="J2_joint_in" reason="Adjacent"/>
+    <disable_collisions link1="J2_joint_in" link2="J2_R120_link" reason="Adjacent"/>
+    <disable_collisions link1="J2_R120_link" link2="J2_joint_out" reason="Adjacent"/>
+    <disable_collisions link1="J2_joint_out" link2="J3_joint_in" reason="Adjacent"/>
+    <disable_collisions link1="J3_joint_in" link2="J3_R120_link" reason="Adjacent"/>
+    <disable_collisions link1="J3_R120_link" link2="J3_joint_out" reason="Adjacent"/>
+    <disable_collisions link1="J3_joint_out" link2="J4_joint_in" reason="Adjacent"/>
+    <disable_collisions link1="J4_joint_in" link2="J4_R105_link" reason="Adjacent"/>
+    <disable_collisions link1="J4_R105_link" link2="J4_joint_out" reason="Adjacent"/>
+    <disable_collisions link1="J4_joint_out" link2="J5_joint_in" reason="Adjacent"/>
+    <disable_collisions link1="J5_joint_in" link2="J5_R105_link" reason="Adjacent"/>
+    <disable_collisions link1="J5_R105_link" link2="J5_joint_out" reason="Adjacent"/>
+    <disable_collisions link1="J5_joint_out" link2="J6_joint_in" reason="Adjacent"/>
+    <disable_collisions link1="J6_joint_in" link2="J6_R105_link" reason="Adjacent"/>
+    <disable_collisions link1="J6_R105_link" link2="J6_joint_out" reason="Adjacent"/>
+    <disable_collisions link1="J6_joint_out" link2="endeffector" reason="Adjacent"/>
 </robot>
