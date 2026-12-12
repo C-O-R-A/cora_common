@@ -1,0 +1,77 @@
+<?xml version="1.0"?>
+<robot name="cora" xmlns:xacro="http://www.ros.org/wiki/xacro">
+    <xacro:arg name="gripper_package" default="None"/>
+    <xacro:property name="gripper_package_name" value="$(arg gripper_package)"/>
+
+    <group name="arm">
+        <chain base_link="base_link" tip_link="endeffector"/>
+    </group>
+
+    <group_state name="straight" group="arm">
+        <joint name="J1" value="0"/>
+        <joint name="J2" value="0"/>
+        <joint name="J3" value="0"/>
+        <joint name="J4" value="0"/>
+        <joint name="J5" value="0"/>
+        <joint name="J6" value="0"/>
+    </group_state>
+
+    <group_state name="standby" group="arm">
+        <joint name="J1" value="1.5707"/>
+        <joint name="J2" value="-0.7113"/>
+        <joint name="J3" value="-1.995"/>
+        <joint name="J4" value="-0.9194"/>
+        <joint name="J5" value="1.5707"/>
+        <joint name="J6" value="0"/>
+    </group_state>
+
+    <group_state name="standby_2" group="arm">
+        <joint name="J1" value="1.5707"/>
+        <joint name="J2" value="-0.7113"/>
+        <joint name="J3" value="-1.995"/>
+        <joint name="J4" value="0.1994"/>
+        <joint name="J5" value="1.5707"/>
+        <joint name="J6" value="0"/>
+    </group_state>
+
+    <xacro:if value="${gripper_package_name != 'None'}">
+        <group name="gripper_fingers">
+            <joint name="Finger1"/>
+            <joint name="Finger2"/>
+        </group>
+
+        <group_state name="open" group="gripper_fingers">
+            <joint name="Finger1" value="0.025"/>
+        </group_state>
+
+        <group_state name="closed" group="gripper_fingers">
+            <joint name="Finger1" value="0"/>
+        </group_state>
+        <disable_collisions link1="endeffector" link2="gripper_body" reason="Adjacent"/>
+    </xacro:if>
+
+    <virtual_joint name="base_to_world" type="fixed" parent_frame="world" child_link="base_link"/>
+
+    <disable_collisions link1="base_link" link2="base_joint_in" reason="Adjacent"/>
+    <disable_collisions link1="base_joint_in" link2="base_base_link" reason="Adjacent"/>
+    <disable_collisions link1="base_base_link" link2="base_joint_out" reason="Adjacent"/>
+    <disable_collisions link1="base_joint_out" link2="J1_joint_in" reason="Adjacent"/>
+    <disable_collisions link1="J1_joint_in" link2="J1_R120_link" reason="Adjacent"/>
+    <disable_collisions link1="J1_R120_link" link2="J1_joint_out" reason="Adjacent"/>
+    <disable_collisions link1="J1_joint_out" link2="J2_joint_in" reason="Adjacent"/>
+    <disable_collisions link1="J2_joint_in" link2="J2_R120_link" reason="Adjacent"/>
+    <disable_collisions link1="J2_R120_link" link2="J2_joint_out" reason="Adjacent"/>
+    <disable_collisions link1="J2_joint_out" link2="J3_joint_in" reason="Adjacent"/>
+    <disable_collisions link1="J3_joint_in" link2="J3_R120_link" reason="Adjacent"/>
+    <disable_collisions link1="J3_R120_link" link2="J3_joint_out" reason="Adjacent"/>
+    <disable_collisions link1="J3_joint_out" link2="J4_joint_in" reason="Adjacent"/>
+    <disable_collisions link1="J4_joint_in" link2="J4_R105_link" reason="Adjacent"/>
+    <disable_collisions link1="J4_R105_link" link2="J4_joint_out" reason="Adjacent"/>
+    <disable_collisions link1="J4_joint_out" link2="J5_joint_in" reason="Adjacent"/>
+    <disable_collisions link1="J5_joint_in" link2="J5_R105_link" reason="Adjacent"/>
+    <disable_collisions link1="J5_R105_link" link2="J5_joint_out" reason="Adjacent"/>
+    <disable_collisions link1="J5_joint_out" link2="J6_joint_in" reason="Adjacent"/>
+    <disable_collisions link1="J6_joint_in" link2="J6_R105_link" reason="Adjacent"/>
+    <disable_collisions link1="J6_R105_link" link2="J6_joint_out" reason="Adjacent"/>
+    <disable_collisions link1="J6_joint_out" link2="endeffector" reason="Adjacent"/>
+</robot>
