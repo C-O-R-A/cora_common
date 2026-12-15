@@ -20,6 +20,7 @@ find_package(geometry_msgs REQUIRED)
 find_package(moveit_msgs REQUIRED)
 find_package(Eigen3 REQUIRED)
 find_package(cora_msgs REQUIRED)
+find_package(cora_robot_info REQUIRED)
 
 if(BUILD_TESTING)
   # the following line skips the linter which checks for copyrights
@@ -43,6 +44,7 @@ ament_target_dependencies(cora_moveit_cpp
     moveit_visual_tools
     geometry_msgs
     cora_msgs
+    cora_robot_info
     moveit_msgs)
 
 install(TARGETS cora_moveit_cpp

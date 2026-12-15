@@ -27,6 +27,7 @@
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>moveit_configs_utils</exec_depend>
   <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>cora_robot_info</exec_depend>
 
   <export>
     <build_type>ament_python</build_type>

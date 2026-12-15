@@ -520,6 +520,9 @@ class CodiNode(Node):
         """Timer callback (2 Hz) that polls the codi server for config
         changes and activates or deactivates lifecycle nodes accordingly."""
         config = self.codi_server.get_config()
+        if config is None:
+            return
+
         if config != (
             self.config["controller"]["value"],
             self.config["camera"]["value"],

@@ -18,6 +18,7 @@ from moveit.planning import (
 from moveit_msgs import moveit_msgs_s__rosidl_typesupport_c
 from ament_index_python.packages import get_package_share_directory
 from moveit_configs_utils import MoveItConfigsBuilder
+from cora_robot_info import load_robot_layout
 
 def plan_and_execute(
     robot,
@@ -65,8 +66,12 @@ def main():
     # from the launch to the node with this name
     cora = MoveItPy(node_name="cora_moveit_test")
 
+    robot_layout = load_robot_layout()
+
+    logger.info(f"Robot Layout found for {robot_layout.robot.name}")
+
     # Get planning component
-    cora_arm = cora.get_planning_component("arm")
+    cora_arm = cora.get_planning_component(robot_layout.arm.name)
     logger.info("MoveItPy instance created")
 
     ###########################################################################

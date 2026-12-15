@@ -1,4 +1,7 @@
 """
+ros2 launch cora_moveit move.launch.py use_servo:=true use_moveitpy:=true
+ros2 launch cora_moveit move.launch.py use_servo:=true use_moveitpy:=true gripper_path:='grippers/gripper_1/cora_ggripper_1.urdf.xacro
+
 A launch file for running the motion planning python api tutorial
 """
 
@@ -9,12 +12,13 @@ from launch import LaunchDescription
 from launch_ros.actions import Node
 from launch.conditions import IfCondition
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, RegisterEventHandler
-from launch.substitutions import LaunchConfiguration, PythonExpression
+from launch.substitutions import LaunchConfiguration, PythonExpression, EnvironmentVariable
 from moveit_configs_utils import MoveItConfigsBuilder
 from launch.substitutions import Command, PathJoinSubstitution
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
 from launch.event_handlers import OnProcessExit
+from cora_robot_info import load_robot_layout
 
 
 def load_yaml(package_name, file_path):
@@ -26,23 +30,26 @@ def load_yaml(package_name, file_path):
             return yaml.safe_load(file)
     except (
         EnvironmentError
-    ):  # parent of IOError, OSError *and* WindowsError where available
+    ): 
         return None
 
 
 def generate_launch_description():
+    
+    config_pkg_name = os.environ["CORA_CONFIGURATION_PACKAGE_NAME"]
+    config_pkg_path = os.environ["CORA_CONFIGURATION_PACKAGE_PATH"]
+    config_pkg_sub = FindPackageShare(
+        config_pkg_name,
+    )
+    robot_layout = load_robot_layout()
 
     ##############
     # File Paths #
     ##############
 
     # Get parameters for the Servo node
-    servo_yaml = load_yaml("cora_moveit", "config/servo_parameters.yaml")
-    gripper_servo_yaml = load_yaml(
-        "cora_moveit", "config/gripper_servo_parameters.yaml"
-    )
+    servo_yaml = load_yaml(config_pkg_name, "config/servo_parameters.yaml")
     servo_params = {"moveit_servo": servo_yaml}
-    gripper_servo_params = {"moveit_servo": gripper_servo_yaml}
 
     ####################
     # Launch arguments #
@@ -109,22 +116,10 @@ def generate_launch_description():
     ########################
 
     hardware_type = LaunchConfiguration("hardware_type")
-
     gripper_package = LaunchConfiguration("gripper_package")
-
     use_sim_time = LaunchConfiguration("use_sim_time")
-
     servo_condition = IfCondition(LaunchConfiguration("use_servo"))
-
     launch_rsp = IfCondition(LaunchConfiguration("launch_rsp"))
-
-    # gripper_servo_condition = IfCondition(
-    #     PythonExpression([
-    #         "'", LaunchConfiguration("use_servo"), "' == 'true' and '",
-    #         LaunchConfiguration("gripper_package"), "' != 'None'"
-    #     ])
-    # )
-
     hardware_condition = IfCondition(
         PythonExpression(["'", hardware_type, "' != 'Gazebo'"])
     )
@@ -139,8 +134,8 @@ def generate_launch_description():
                 "xacro ",
                 PathJoinSubstitution(
                     [
-                        FindPackageShare("cora_moveit_config"),
-                        "config",
+                        config_pkg_sub,
+                        "urdf",
                         "cora.urdf.xacro",
                     ]
                 ),
@@ -163,10 +158,9 @@ def generate_launch_description():
     # TODO: #2 robot_name and package_name are hardcoded, as is the
     # "cora.urdf.xacro" filename above. Both should come from a launch arg
     # defaulted off robot_layout.yaml (C-O-R-A/configurator#2).
-    builder = MoveItConfigsBuilder(robot_name="cora", package_name="cora_moveit_config")
+    builder = MoveItConfigsBuilder(robot_name=robot_layout.robot.name, package_name=config_pkg_name)
     builder.robot_description_semantic(
-        file_path="config/cora.srdf",
-        mappings={"gripper_package": gripper_package},
+        file_path="urdf/cora.srdf",
     )
     builder.trajectory_execution(file_path="config/moveit_controllers.yaml")
     builder.moveit_cpp(
@@ -210,22 +204,9 @@ def generate_launch_description():
         condition=servo_condition,
     )
 
-    # gripper_servo_node = Node(
-    # package="moveit_servo",
-    # executable="servo_node",
-    # parameters=[
-    #     gripper_servo_params,
-    #     robot_description,
-    #     moveit_config.robot_description_semantic,
-    #     moveit_config.robot_description_kinematics,
-    # ],
-    # output="screen",
-    # condition=gripper_servo_condition,
-    # )
-
     # Rviz config
     rviz_config_file = os.path.join(
-        get_package_share_directory("cora_moveit_config"),
+        config_pkg_path,
         "config",
         "moveit.rviz",
     )
@@ -260,7 +241,10 @@ def generate_launch_description():
         executable="static_transform_publisher",
         name="static_transform_publisher",
         output="log",
-        arguments=["--frame-id", "world", "--child-frame-id", "base_link"],
+        arguments=[
+            "--frame-id", robot_layout.frames.planning_base,
+            "--child-frame-id", robot_layout.frames.base,
+        ],
     )
 
     # Robot State Publisher
@@ -269,13 +253,21 @@ def generate_launch_description():
         executable="robot_state_publisher",
         name="robot_state_publisher",
         output="log",
-        parameters=[robot_description],
+        parameters=[robot_description, {"publish_frequency": 20.0}],
         condition=launch_rsp,
     )
 
-    # Ros 2 controllers config
+    # Load controller settings as a mapping so controller_manager can forward
+    # valid parameter files to dynamically loaded controllers.
+    ros2_controllers_config = load_yaml(
+        config_pkg_name,
+        "config/ros2_controllers.yaml",
+    )
+    ros2_controller_manager_params = ros2_controllers_config[
+        "controller_manager"
+    ]["ros__parameters"]
     ros2_controllers_path = os.path.join(
-        get_package_share_directory("cora_moveit_config"),
+        config_pkg_path,
         "config",
         "ros2_controllers.yaml",
     )
@@ -284,7 +276,7 @@ def generate_launch_description():
     package="controller_manager",
     executable="ros2_control_node",
     parameters=[
-        ros2_controllers_path,
+        ros2_controller_manager_params,
         robot_description,
         {"use_sim_time": use_sim_time},
     ],
@@ -301,24 +293,7 @@ def generate_launch_description():
     arm_controller_spawner = Node(
         package="controller_manager",
         executable="spawner",
-        arguments=[
-            "arm_controller",
-            "--param-file",
-            ros2_controllers_path,
-        ],
-    )
-
-    gripper_fingers_controller_spawner = Node(
-        package="controller_manager",
-        executable="spawner",
-        arguments=[
-            "gripper_fingers_controller",
-            "--param-file",
-            ros2_controllers_path,
-        ],
-        condition=IfCondition(
-            PythonExpression(["'", gripper_package, "' != 'None'"])
-        ),
+        arguments=["arm_controller", "--param-file", ros2_controllers_path],
     )
 
     # MoveGroupInterface
@@ -356,28 +331,16 @@ def generate_launch_description():
         )
     )
 
-    gripper_spawner_event_handler = RegisterEventHandler(
-        event_handler=OnProcessExit(
-            target_action=arm_controller_spawner,
-            on_exit=[gripper_fingers_controller_spawner],
-        )
-    )
-
     move_group_tutorial_event_handler = RegisterEventHandler(
         event_handler=OnProcessExit(
-            target_action=gripper_fingers_controller_spawner,
+            target_action=arm_controller_spawner,
             on_exit=[move_group_interface],
         )
     )
 
     event_handlers = [
                         arm_spawner_event_handler, 
-                        gripper_spawner_event_handler, 
                         # move_group_tutorial_event_handler
                       ]
 
     return LaunchDescription(declared_arguments + nodes + event_handlers)
-
-
-# ros2 launch cora_moveit move.launch.py use_servo:=true use_moveitpy:=true
-# ros2 launch cora_moveit move.launch.py use_servo:=true use_moveitpy:=true gripper_path:='grippers/gripper_1/cora_ggripper_1.urdf.xacro

@@ -26,6 +26,7 @@
 #include <moveit_msgs/msg/orientation_constraint.hpp>
 
 #include <Eigen/Geometry>
+#include <cora_robot_info/robot_layout.hpp>
 
 // All source files that use ROS logging should define a file-specific
 // static const rclcpp::Logger named LOGGER, located at the top of the file
@@ -47,14 +48,9 @@ int main(int argc, char *argv[])
                 { executor.spin(); })
         .detach();
 
-    // TODO: #1 declare these as node parameters fed from robot_layout.yaml
-    // instead of compile-time constants (C-O-R-A/configurator#2).
-    // TODO: #4 GRIPPER_GROUP "gripper_fingers" does not exist in cora.srdf,
-    // which only defines "arm" and "arm_with_gripper".
-    static const std::string PLANNING_GROUP = "arm";
-    static const std::string GRIPPER_GROUP = "gripper_fingers";
+    const auto robot_layout = cora_robot_info::load_robot_layout();
+    const std::string PLANNING_GROUP = robot_layout.arm().name;
     moveit::planning_interface::MoveGroupInterface move_group(move_group_node, PLANNING_GROUP);
-    moveit::planning_interface::MoveGroupInterface gripper_move_group(move_group_node, GRIPPER_GROUP);
 
     const moveit::core::JointModelGroup *joint_model_group =
         move_group.getCurrentState()->getJointModelGroup(PLANNING_GROUP);

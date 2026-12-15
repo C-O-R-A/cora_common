@@ -1,16 +1,18 @@
-'''
+"""
 ros2 launch cora_bringup bringup.launch.py use_codi:=true hardware:="Fake" gripper_package:='cora_gripper_1_description'
-'''
+"""
 
 import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch_ros.actions import Node
+from launch_ros.substitutions import FindPackageShare
 from launch.actions import (
     IncludeLaunchDescription,
     RegisterEventHandler,
     DeclareLaunchArgument,
     TimerAction,
+    OpaqueFunction,
 )
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
@@ -21,8 +23,15 @@ from launch.event_handlers import (
 import os
 
 
-def generate_launch_description():
+def set_configuration_environment(context):
+    package_name = context.launch_configurations["configuration_package_name"]
+    package_path = get_package_share_directory(package_name)
+    os.environ["CORA_CONFIGURATION_PACKAGE_NAME"] = package_name
+    os.environ["CORA_CONFIGURATION_PACKAGE_PATH"] = package_path
+    return []
 
+
+def generate_launch_description():
     ##############
     # File Paths #
     ##############
@@ -37,6 +46,14 @@ def generate_launch_description():
     ####################
 
     declared_arguments = []
+
+    declared_arguments.append(
+        DeclareLaunchArgument(
+            "configuration_package_name",
+            default_value="robot_description",
+            description="name of the package exported by the configurator. contains robot_layout.yaml",
+        )
+    )
 
     declared_arguments.append(
         DeclareLaunchArgument(
@@ -87,6 +104,13 @@ def generate_launch_description():
     launch_rsp = LaunchConfiguration("launch_rsp")
     use_sim_time = LaunchConfiguration("use_sim_time")
 
+    #########################
+    # Environment Variables #
+    #########################
+    set_configuration_environment_action = OpaqueFunction(
+        function=set_configuration_environment,
+    )
+
     #########
     # Nodes #
     #########
@@ -129,6 +153,7 @@ def generate_launch_description():
     return LaunchDescription(
         declared_arguments
         + [
+            set_configuration_environment_action,
             moveit_launch,
             codi_after_moveit,
         ]

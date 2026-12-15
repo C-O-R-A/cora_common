@@ -2,7 +2,7 @@
 """
 Keyboard teleop node for MoveIt Servo (Python version)
 """
-
+from ament_index_python.packages import get_package_share_directory
 import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import TwistStamped
@@ -12,6 +12,7 @@ import sys
 import termios
 import tty
 import signal
+from cora_robot_info import load_robot_layout
 
 # Key mappings
 KEYCODE_UP = "\x41"
@@ -20,13 +21,6 @@ KEYCODE_RIGHT = "\x43"
 KEYCODE_LEFT = "\x44"
 KEYCODE_PERIOD = "."
 KEYCODE_SEMICOLON = ";"
-KEYCODE_1 = "1"
-KEYCODE_2 = "2"
-KEYCODE_3 = "3"
-KEYCODE_4 = "4"
-KEYCODE_5 = "5"
-KEYCODE_6 = "6"
-KEYCODE_7 = "7"
 KEYCODE_Q = "Q"
 KEYCODE_R = "r"
 KEYCODE_J = "j"
@@ -34,11 +28,9 @@ KEYCODE_T = "t"
 KEYCODE_W = "w"
 KEYCODE_E = "e"
 
-# Frames
-PLANNING_FRAME = "base_link"
-EE_FRAME = "endeffector"  # replace with your EE link
-# TODO: #1 read PLANNING_FRAME/EE_FRAME from robot_layout.yaml
-# (base_frame / ee_frame) rather than module-level constants.
+
+# TODO: #1 read self.base_frame/self.command_frame from robot_layout.yaml
+# (base_frame / self.command_frame) rather than module-level constants.
 
 
 class KeyboardServo(Node):
@@ -54,21 +46,30 @@ class KeyboardServo(Node):
             ServoCommandType, "servo_node/switch_command_type"
         )
 
+        robot_layout = load_robot_layout()
+
         self.joint_vel_cmd = 1.0
-        self.command_frame = PLANNING_FRAME
+        arm = robot_layout.arm
+        self.command_frame = arm.tip
+        self.base_frame = arm.base
+        self.ee_frame = robot_layout.frames.end_effector
 
         # TODO: #1 derive joint names from the generated robot_layout.yaml
         # (arm_joints) — see C-O-R-A/configurator#2 for the contract.
-        self.joint_names = [
-            "J1",
-            "J2",
-            "J3",
-            "J4",
-            "J5",
-            "J6",
-        ]  # replace with your robot joint names
+        self.joint_names = arm.joints
 
         self.get_logger().info("Keyboard Servo Node started. Press 'Q' to quit.")
+        self.get_logger().info("Controls:")
+        self.get_logger().info("  Up/Down: Move X +/-")
+        self.get_logger().info("  Left/Right: Move Y +/-")
+        self.get_logger().info("  . / ;: Move Z +/-")
+        self.get_logger().info("  1-N: Jog joint N")
+        self.get_logger().info("  R: Reverse joint direction")
+        self.get_logger().info("  J: Switch to joint jog")
+        self.get_logger().info("  T: Switch to twist")
+        self.get_logger().info("  W: Use base frame")
+        self.get_logger().info("  E: Use end-effector frame")
+        self.get_logger().info("  Q: Quit")
 
     def run(self):
         old_settings = termios.tcgetattr(sys.stdin)
@@ -113,26 +114,9 @@ class KeyboardServo(Node):
             publish_twist = True
 
         # Joint commands
-        elif c == KEYCODE_1:
-            joint_msg.velocities[0] = self.joint_vel_cmd
-            publish_joint = True
-        elif c == KEYCODE_2:
-            joint_msg.velocities[1] = self.joint_vel_cmd
-            publish_joint = True
-        elif c == KEYCODE_3:
-            joint_msg.velocities[2] = self.joint_vel_cmd
-            publish_joint = True
-        elif c == KEYCODE_4:
-            joint_msg.velocities[3] = self.joint_vel_cmd
-            publish_joint = True
-        elif c == KEYCODE_5:
-            joint_msg.velocities[4] = self.joint_vel_cmd
-            publish_joint = True
-        elif c == KEYCODE_6:
-            joint_msg.velocities[5] = self.joint_vel_cmd
-            publish_joint = True
-        elif c == KEYCODE_7:
-            joint_msg.velocities[6] = self.joint_vel_cmd
+        elif c.isdigit() and 1 <= int(c) <= len(self.joint_names):
+            joint_index = int(c) - 1
+            joint_msg.velocities[joint_index] = self.joint_vel_cmd
             publish_joint = True
         elif c == KEYCODE_R:
             self.joint_vel_cmd *= -1
@@ -145,11 +129,15 @@ class KeyboardServo(Node):
 
         # Switch command frame
         elif c == KEYCODE_W:
-            self.command_frame = PLANNING_FRAME
-            self.get_logger().info(f"Command frame set to {PLANNING_FRAME}")
+            self.command_frame = self.base_frame
+            self.get_logger().info(
+                f"Command frame set to {self.base_frame}"
+            )
         elif c == KEYCODE_E:
-            self.command_frame = EE_FRAME
-            self.get_logger().info(f"Command frame set to {EE_FRAME}")
+            self.command_frame = self.ee_frame
+            self.get_logger().info(
+                f"Command frame set to {self.ee_frame}"
+            )
 
         # Quit
         elif c.upper() == KEYCODE_Q:
@@ -162,7 +150,7 @@ class KeyboardServo(Node):
             self.twist_pub.publish(twist_msg)
         if publish_joint:
             joint_msg.header.stamp = self.get_clock().now().to_msg()
-            joint_msg.header.frame_id = PLANNING_FRAME
+            joint_msg.header.frame_id = self.base_frame
             self.joint_pub.publish(joint_msg)
 
         return False

@@ -6,7 +6,7 @@ robot:
   dof: 6
   joint_library: 1.0.0              # pins which joint versions this build used
 
-frames:
+frames:  # to use for planning
   base: base_link
   planning_base: world
   end_effector: endeffector
@@ -39,7 +39,7 @@ joints:
     role: arm
 
 planning_groups:
-  arm:
+  - arm:
     joints: [J1, J2, J3, J4, J5, J6]
     base: base_link
     tip: J6_joint_out
