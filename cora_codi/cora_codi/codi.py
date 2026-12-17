@@ -43,6 +43,7 @@ import numpy as np
 
 import rclpy
 from rosidl_runtime_py.convert import message_to_ordereddict
+from cora_robot_info import load_robot_layout
 
 HERE = Path(__file__).resolve().parent
 CONFIG = HERE.parent / "config" / "server_params.yaml"
@@ -83,6 +84,8 @@ class CodiNode(Node):
         publishers, subscribers, action clients, and timers."""
         super().__init__("codi_node")
 
+        self.robot_layout = load_robot_layout()
+
         # Status
         self.status = MoveStatus.IDLE
         self.timer_period = 0.01
@@ -105,7 +108,6 @@ class CodiNode(Node):
         # configurator-generated robots name their tip link
         # "<lastJoint>_joint_out". Needs ee_frame + extra_frames from the
         # contract (C-O-R-A/configurator#2).
-        self.reference_frames = ["Gripper", "Camera", "endeffector"]
         self.transforms = None
         self.create_subscription(TFMessage, "/tf", self.tf_callback, 10)
 
@@ -269,7 +271,7 @@ class CodiNode(Node):
                 # both the DOF count and the "J<n>" naming convention in one
                 # expression. Replace with self.arm_joints loaded from the
                 # generated robot_layout.yaml (C-O-R-A/configurator#2).
-                joint_msg.joint_names = [f"J{i}" for i in range(1, 7)]
+                joint_msg.joint_names = [joint.name for joint in self.robot_layout.joints]
                 joint_msg.velocities = [0.0] * len(joint_msg.joint_names)
 
                 self.publish_pose = False
@@ -323,25 +325,17 @@ class CodiNode(Node):
 
                 timestamp = self.get_clock().now().to_msg()
 
-                if command.gripper_command is not None:
-                    gripper_msg.header.stamp = timestamp
-                    gripper_msg.header.frame_id = "Gripper"
-                    # TODO: #1 use self.gripper_joints from robot_layout.yaml;
-                    # a robot may have no gripper, or one not named "Finger1".
-                    gripper_msg.joint_names = ["Finger1"]
-                    gripper_msg.velocities = [command.gripper_command]
-
                 if self.publish_pose:
                     pose_msg.header.stamp = timestamp
-                    pose_msg.header.frame_id = "base_link"
+                    pose_msg.header.frame_id = self.robot_layout.frames.base
                     self.pose_pub.publish(pose_msg)
                 elif self.publish_twist:
                     twist_msg.header.stamp = timestamp
-                    twist_msg.header.frame_id = "base_link"
+                    twist_msg.header.frame_id = self.robot_layout.frames.base
                     self.twist_pub.publish(twist_msg)
                 elif self.publish_joint:
                     joint_msg.header.stamp = timestamp
-                    joint_msg.header.frame_id = "base_link"
+                    joint_msg.header.frame_id = self.robot_layout.frames.base
                     self.joint_pub.publish(joint_msg)
 
                 self.last_command = None
@@ -365,7 +359,7 @@ class CodiNode(Node):
                         if command.pose_command is not None:
                             goal.space = PoseGoal.Goal().TS
                             goal.pose_goal.target_frame = command.target
-                            goal.pose_goal.pose.header.frame_id = "base_link"
+                            goal.pose_goal.pose.header.frame_id = self.robot_layout.frames.base
                             goal.pose_goal.pose.header.stamp = (
                                 self.get_clock().now().to_msg()
                             )
