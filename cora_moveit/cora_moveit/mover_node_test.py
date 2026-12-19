@@ -106,7 +106,6 @@ def main():
 
     # randomize the robot state
     robot_state.set_to_random_positions()
-    robot_state.joint_positions["Finger1"] = 0.0
 
     # set plan start state to current state
     cora_arm.set_start_state_to_current_state()
@@ -136,7 +135,10 @@ def main():
     pose_goal.pose.position.x = 0.28
     pose_goal.pose.position.y = -0.2
     pose_goal.pose.position.z = 0.5
-    cora_arm.set_goal_state(pose_stamped_msg=pose_goal, pose_link="Gripper")
+    cora_arm.set_goal_state(
+        pose_stamped_msg=pose_goal,
+        pose_link=robot_layout.frames.end_effector,
+    )
 
     # plan to goal
     plan_and_execute(cora, cora_arm, logger, sleep_time=3.0)
@@ -153,9 +155,8 @@ def main():
     # set constraints message
     from moveit.core.kinematic_constraints import construct_joint_constraint
 
-    # TODO: #1 derive joint names from the generated robot_layout.yaml
-    # (arm_joints + gripper_joints). Also hardcoded in this file:
-    # "arm" group (L69, L164), "Finger1" (L104), "baselink" frame (L129).
+    # TODO: #1 derive joint names from the generated robot_layout.yaml.
+    # The joint names, "arm" group, and "baselink" frame are hardcoded here.
     joint_values = {
         "J1": -1.0,
         "J2": 0.7,
@@ -163,7 +164,6 @@ def main():
         "J4": -1.5,
         "J5": -0.7,
         "J6": 2.0,
-        "Finger1": 0.0,
     }
     robot_state.joint_positions = joint_values
     joint_constraint = construct_joint_constraint(

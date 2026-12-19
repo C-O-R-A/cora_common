@@ -1,6 +1,5 @@
 """
 ros2 launch cora_moveit move.launch.py use_servo:=true use_moveitpy:=true
-ros2 launch cora_moveit move.launch.py use_servo:=true use_moveitpy:=true gripper_path:='grippers/gripper_1/cora_ggripper_1.urdf.xacro
 
 A launch file for running the motion planning python api tutorial
 """
@@ -97,14 +96,6 @@ def generate_launch_description():
 
     declared_arguments.append(
         DeclareLaunchArgument(
-            "gripper_package",
-            default_value="None",
-            description="Path to ros2 control xacro for gripper",
-        )
-    )
-
-    declared_arguments.append(
-        DeclareLaunchArgument(
             "launch_rsp",
             default_value="true",
             description="Whether to launch rsp automatically",
@@ -114,9 +105,8 @@ def generate_launch_description():
     ########################
     # Launch Configuration #
     ########################
-
     hardware_type = LaunchConfiguration("hardware_type")
-    gripper_package = LaunchConfiguration("gripper_package")
+    hardware_type = LaunchConfiguration("hardware_type")
     use_sim_time = LaunchConfiguration("use_sim_time")
     servo_condition = IfCondition(LaunchConfiguration("use_servo"))
     launch_rsp = IfCondition(LaunchConfiguration("launch_rsp"))
@@ -141,8 +131,6 @@ def generate_launch_description():
                 ),
                 " hardware_type:=",
                 hardware_type,
-                " gripper_package:=",
-                gripper_package,
             ]
         ),
         value_type=str,

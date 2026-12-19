@@ -1,8 +1,5 @@
 <?xml version="1.0"?>
 <robot name="cora" xmlns:xacro="http://www.ros.org/wiki/xacro">
-    <xacro:arg name="gripper_package" default="None"/>
-    <xacro:property name="gripper_package_name" value="$(arg gripper_package)"/>
-
     <group name="arm">
         <chain base_link="base_link" tip_link="endeffector"/>
     </group>
@@ -33,22 +30,6 @@
         <joint name="J5" value="1.5707"/>
         <joint name="J6" value="0"/>
     </group_state>
-
-    <xacro:if value="${gripper_package_name != 'None'}">
-        <group name="gripper_fingers">
-            <joint name="Finger1"/>
-            <joint name="Finger2"/>
-        </group>
-
-        <group_state name="open" group="gripper_fingers">
-            <joint name="Finger1" value="0.025"/>
-        </group_state>
-
-        <group_state name="closed" group="gripper_fingers">
-            <joint name="Finger1" value="0"/>
-        </group_state>
-        <disable_collisions link1="endeffector" link2="gripper_body" reason="Adjacent"/>
-    </xacro:if>
 
     <virtual_joint name="base_to_world" type="fixed" parent_frame="world" child_link="base_link"/>
 

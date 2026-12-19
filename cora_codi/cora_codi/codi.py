@@ -56,8 +56,8 @@ class CodiNode(Node):
     commands, and dispatches them to either the MoveIt Servo pipeline
     (real-time) or the MoveIt action pipeline (planned motion).
 
-    Concurrently, TF2 transforms for the end-effector, camera, and gripper
-    frames are looked up at 100 Hz and forwarded back to connected codi
+    Concurrently, TF2 transforms for the end-effector and camera frames are
+    forwarded back to connected codi
     clients via :meth:`~codi.CoraServer.send_state`.
 
     Publishers:
@@ -229,9 +229,8 @@ class CodiNode(Node):
         """
         Timer callback (100 Hz) that looks up TF2 transforms for all reference frames and forwards the robot state to the codi server.
 
-        Looks up ``base_link`` → ``Gripper``, ``Camera``, and
-        ``endeffector`` transforms. On failure the transform is set to a
-        zero array and a throttled warning is logged.
+        Forwards the current TF tree, including the camera and end-effector
+        frames, to connected clients.
         """
         try:
             if not (self.joint_states and self.transforms):
@@ -265,7 +264,6 @@ class CodiNode(Node):
                 twist_msg = TwistStamped()
                 joint_msg = JointJog()
                 pose_msg = PoseStamped()
-                gripper_msg = JointJog()
 
                 # TODO: #1 THE sharpest hardcode in the repo — range(1, 7) pins
                 # both the DOF count and the "J<n>" naming convention in one
@@ -349,9 +347,6 @@ class CodiNode(Node):
 
                     goal = PoseGoal.Goal()
                     goal.interface_type = command.interface_type
-
-                    if command.gripper_command is not None:
-                        goal.gripper_goal = command.gripper_command
 
                     if command.predef_pose:
                         goal.predefined_pose = command.predef_pose
@@ -568,7 +563,7 @@ def main(args=None):
     """Entry point for the ``codi_node`` executable.
 
     Initialises rclpy, spins the :class:`CodiNode`, then shuts down
-    cleanly on exit. gripper_command
+    cleanly on exit.
 
     Args:
         args: Optional command-line arguments passed to

@@ -61,4 +61,3 @@ echo "Done. Reboot recommended."
 #
 # End effector should have parent link L5, not end effector
 #
-# In controllers.yaml, for the gripperaction controller, 'joints' --> 'joint'

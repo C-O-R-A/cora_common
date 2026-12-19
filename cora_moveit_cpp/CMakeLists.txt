@@ -21,6 +21,7 @@ find_package(moveit_msgs REQUIRED)
 find_package(Eigen3 REQUIRED)
 find_package(cora_msgs REQUIRED)
 find_package(cora_robot_info REQUIRED)
+find_package(yaml-cpp REQUIRED)
 
 if(BUILD_TESTING)
   # the following line skips the linter which checks for copyrights
@@ -55,6 +56,7 @@ install(DIRECTORY launch
 )
 target_link_libraries(cora_moveit_cpp
   Eigen3::Eigen
+  yaml-cpp
 )
 
 ament_package()

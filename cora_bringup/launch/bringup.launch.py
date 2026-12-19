@@ -1,5 +1,5 @@
 """
-ros2 launch cora_bringup bringup.launch.py use_codi:=true hardware:="Fake" gripper_package:='cora_gripper_1_description'
+ros2 launch cora_bringup bringup.launch.py use_codi:=true hardware:="Fake"
 """
 
 import os
@@ -86,20 +86,11 @@ def generate_launch_description():
         )
     )
 
-    declared_arguments.append(
-        DeclareLaunchArgument(
-            "gripper_package",
-            default_value="None",
-            description="Name of gripper description package",
-        )
-    )
-
     ########################
     # Launch Configuration #
     ########################
 
     codi_launch_condition = IfCondition(LaunchConfiguration("use_codi"))
-    gripper_package = LaunchConfiguration("gripper_package")
     hardware_type = LaunchConfiguration("hardware_type")
     launch_rsp = LaunchConfiguration("launch_rsp")
     use_sim_time = LaunchConfiguration("use_sim_time")
@@ -140,7 +131,6 @@ def generate_launch_description():
         launch_arguments={
             "use_servo": "true",
             "use_moveitpy": "true",
-            "gripper_package": gripper_package,
             "hardware_type": hardware_type,
             "launch_rsp": launch_rsp,
             "use_sim_time": use_sim_time,
